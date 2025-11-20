@@ -1,0 +1,1259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Neural Network Visualizer</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            color: #eaeaea;
+            padding: 20px;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: 350px 1fr;
+            gap: 20px;
+        }
+
+        .panel {
+            background: rgba(30, 30, 50, 0.9);
+            border: 1px solid #00d4ff;
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 0 20px rgba(0, 212, 255, 0.1);
+        }
+
+        .visualizer {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        h1 {
+            font-size: 24px;
+            margin-bottom: 20px;
+            color: #00d4ff;
+            text-align: center;
+        }
+
+        h2 {
+            font-size: 16px;
+            color: #00d4ff;
+            margin-bottom: 12px;
+            border-bottom: 1px solid #00d4ff;
+            padding-bottom: 8px;
+        }
+
+        .control-group {
+            margin-bottom: 16px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 6px;
+            font-size: 13px;
+            color: #b0b0b0;
+            font-weight: 500;
+        }
+        
+        ul {
+            list-style: disc;
+        }
+
+        select, input[type="number"], input[type="range"], button {
+            width: 100%;
+            padding: 8px 10px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid #00d4ff;
+            border-radius: 4px;
+            color: #eaeaea;
+            font-size: 13px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        select:hover, input[type="number"]:hover, input[type="range"]:hover {
+            background: rgba(255, 255, 255, 0.08);
+            border-color: #00ffff;
+        }
+
+        select:focus, input[type="number"]:focus, input[type="range"]:focus {
+            outline: none;
+            border-color: #00ffff;
+            box-shadow: 0 0 10px rgba(0, 255, 255, 0.3);
+        }
+
+        button {
+            background: linear-gradient(135deg, #00d4ff 0%, #0099cc 100%);
+            border: none;
+            color: #000;
+            font-weight: bold;
+            transition: all 0.3s ease;
+        }
+
+        button:hover {
+            background: linear-gradient(135deg, #00ffff 0%, #00bbff 100%);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 15px rgba(0, 212, 255, 0.4);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        .range-value {
+            display: inline-block;
+            float: right;
+            background: rgba(0, 212, 255, 0.2);
+            padding: 2px 8px;
+            border-radius: 3px;
+            font-size: 12px;
+            color: #00d4ff;
+        }
+
+        .canvas-container {
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid #00d4ff;
+            border-radius: 8px;
+            padding: 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        canvas {
+            background: rgba(0, 0, 0, 0.5);
+            border: 1px solid #004d66;
+            border-radius: 4px;
+            display: block;
+            cursor: pointer;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            font-size: 12px;
+        }
+
+        .stat-item {
+            background: rgba(0, 212, 255, 0.1);
+            padding: 8px;
+            border-radius: 4px;
+            border-left: 2px solid #00d4ff;
+        }
+
+        .stat-label {
+            color: #888;
+            font-size: 11px;
+        }
+
+        .stat-value {
+            color: #00d4ff;
+            font-weight: bold;
+            font-size: 14px;
+        }
+
+        .layer-controls {
+            background: rgba(0, 212, 255, 0.05);
+            padding: 12px;
+            border-radius: 4px;
+            border: 1px solid rgba(0, 212, 255, 0.2);
+            margin-bottom: 12px;
+        }
+
+        .layer-item {
+            display: grid;
+            grid-template-columns: 1fr auto;
+            gap: 8px;
+            align-items: center;
+            margin-bottom: 8px;
+            padding: 8px;
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 4px;
+            font-size: 12px;
+        }
+
+        .layer-item:last-child {
+            margin-bottom: 0;
+        }
+
+        .layer-info {
+            color: #b0b0b0;
+        }
+
+        .layer-neurons {
+            color: #00d4ff;
+            font-weight: bold;
+        }
+
+        .remove-btn {
+            width: 30px;
+            padding: 4px;
+            font-size: 12px;
+            background: rgba(255, 100, 100, 0.3);
+            border-color: #ff6464;
+            color: #ff6464;
+            cursor: pointer;
+        }
+
+        .remove-btn:hover {
+            background: rgba(255, 100, 100, 0.5);
+        }
+
+        .button-group {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+
+        .button-group button {
+            width: 100%;
+        }
+
+        .info-text {
+            font-size: 12px;
+            color: #888;
+            margin-top: 8px;
+            line-height: 1.4;
+        }
+
+        @media (max-width: 1024px) {
+            .container {
+                grid-template-columns: 1fr;
+            }
+
+            .stats {
+                grid-template-columns: repeat(3, 1fr);
+            }
+        }
+
+        .training-status {
+            text-align: center;
+            padding: 8px;
+            border-radius: 4px;
+            font-weight: bold;
+            font-size: 12px;
+            background: rgba(0, 100, 100, 0.3);
+            border: 1px solid #00d4ff;
+        }
+
+        .training-status.active {
+            background: rgba(0, 200, 100, 0.3);
+            border-color: #00ff88;
+            color: #00ff88;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Control Panel -->
+        <div class="panel">
+            <h1>⚙️ Controls</h1>
+
+            <!-- Dataset Selection -->
+            <h2>Dataset</h2>
+            <div class="control-group">
+                <label for="dataset">Dataset Type:</label>
+                <select id="dataset">
+                    <option value="quadrant4">4 Quadrants</option>
+                    <option value="quadrant3">3+1 Mixed Quadrants</option>
+                    <option value="moons">Moons</option>
+                </select>
+            </div>
+
+            <!-- Data Parameters -->
+            <h2>Data Parameters</h2>
+            <div class="control-group">
+                <label for="numPoints">
+                    Number of Points: <span class="range-value" id="numPointsValue">300</span>
+                </label>
+                <input type="range" id="numPoints" min="50" max="1000" value="300" step="50">
+            </div>
+
+            <div class="control-group">
+                <label for="noise">
+                    Mixing Factor: <span class="range-value" id="noiseValue">0.1</span>
+                </label>
+                <input type="range" id="noise" min="0" max="1" value="0.1" step="0.05">
+            </div>
+
+            <div class="control-group" id="moonsIntertwineGroup" style="display: none;">
+                <label for="moonsIntertwine">
+                    Moons Intertwine Distance: <span class="range-value" id="moonsIntertwineValue">0.3</span>
+                </label>
+                <input type="range" id="moonsIntertwine" min="0" max="1.35" value="0.3" step="0.05">
+            </div>
+
+            <!-- Neural Network Config -->
+            <h2>Network Configuration</h2>
+            <div class="control-group">
+                <label for="learningRate">
+                    Learning Rate: <span class="range-value" id="learningRateValue">0.5</span>
+                </label>
+                <input type="range" id="learningRate" min="0.01" max="2" value="0.5" step="0.01">
+            </div>
+
+            <div class="control-group">
+                <label for="epochs">
+                    Epochs per Step: <span class="range-value" id="epochsValue">10</span>
+                </label>
+                <input type="range" id="epochs" min="1" max="100" value="10" step="1">
+            </div>
+
+            <!-- Hidden Layers -->
+            <h2>Hidden Layers</h2>
+            <div class="layer-controls" id="layersContainer">
+                <div class="layer-item">
+                    <div class="layer-info">Input Layer <span class="layer-neurons">2</span></div>
+                </div>
+                <div class="layer-item">
+                    <div class="layer-info">Output Layer <span class="layer-neurons">2</span></div>
+                </div>
+            </div>
+
+            <div class="control-group">
+                <label for="newLayerSize">Add Hidden Layer with neurons:</label>
+                <div style="display: grid; grid-template-columns: 1fr auto; gap: 8px;">
+                    <input type="number" id="newLayerSize" min="1" max="100" value="10" placeholder="Neurons">
+                    <button onclick="addHiddenLayer()" style="width: auto; padding: 8px 16px;">Add Layer</button>
+                </div>
+            </div>
+
+            <!-- Training Controls -->
+            <h2>Training</h2>
+            <div class="training-status" id="trainingStatus">Idle</div>
+            <div class="button-group" style="margin-top: 12px;">
+                <button onclick="toggleTraining()" id="startStopBtn">Start Training</button>
+                <button onclick="togglePause()" id="pauseResumeBtn" style="display: none;">Pause</button>
+            </div>
+            <div class="button-group">
+                <button onclick="resetNetwork()">Reset Network</button>
+                <button onclick="generateNewData()">Generate New Data</button>
+            </div>
+
+            <div class="info-text">
+                🎯 <strong>Tips:</strong>
+                <ul style="margin-left: 14px; margin-top: 8px; line-height: 1.6;">
+                    <li>Adjust learning rate carefully</li>
+                    <li>More layers = longer training</li>
+                    <li>Loss should decrease over time</li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- Visualization Area -->
+        <div class="visualizer">
+            <div class="panel">
+                <h2 style="margin-top: 0;">Data Visualization</h2>
+                <div class="canvas-container">
+                    <canvas id="dataCanvas" width="500" height="500"></canvas>
+                </div>
+            </div>
+
+            <div class="panel">
+                <h2>Network Visualization</h2>
+                <div class="canvas-container">
+                    <canvas id="networkCanvas" width="500" height="400"></canvas>
+                </div>
+            </div>
+
+            <div class="panel">
+                <h2>Training Metrics</h2>
+                <div class="canvas-container">
+                    <canvas id="lossCanvas" width="500" height="300"></canvas>
+                </div>
+                <div class="stats">
+                    <div class="stat-item">
+                        <div class="stat-label">Current Loss</div>
+                        <div class="stat-value" id="currentLoss">-</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-label">Min Loss</div>
+                        <div class="stat-value" id="minLoss">-</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-label">Epoch</div>
+                        <div class="stat-value" id="epochCount">0</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-label">Training Time</div>
+                        <div class="stat-value" id="trainingTime">0s</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ==================== UTILITIES ====================
+        class Matrix {
+            constructor(rows, cols) {
+                this.rows = rows;
+                this.cols = cols;
+                this.data = Array.from({ length: rows }, () => 
+                    Array.from({ length: cols }, () => Math.random() * 2 - 1)
+                );
+            }
+
+            static multiply(a, b) {
+                const result = new Matrix(a.rows, b.cols);
+                for (let i = 0; i < a.rows; i++) {
+                    for (let j = 0; j < b.cols; j++) {
+                        let sum = 0;
+                        for (let k = 0; k < a.cols; k++) {
+                            sum += a.data[i][k] * b.data[k][j];
+                        }
+                        result.data[i][j] = sum;
+                    }
+                }
+                return result;
+            }
+
+            static transpose(m) {
+                const result = new Matrix(m.cols, m.rows);
+                for (let i = 0; i < m.rows; i++) {
+                    for (let j = 0; j < m.cols; j++) {
+                        result.data[j][i] = m.data[i][j];
+                    }
+                }
+                return result;
+            }
+
+            map(fn) {
+                for (let i = 0; i < this.rows; i++) {
+                    for (let j = 0; j < this.cols; j++) {
+                        this.data[i][j] = fn(this.data[i][j]);
+                    }
+                }
+                return this;
+            }
+
+            add(m) {
+                for (let i = 0; i < this.rows; i++) {
+                    for (let j = 0; j < this.cols; j++) {
+                        this.data[i][j] += m.data[i][j];
+                    }
+                }
+                return this;
+            }
+
+            subtract(m) {
+                for (let i = 0; i < this.rows; i++) {
+                    for (let j = 0; j < this.cols; j++) {
+                        this.data[i][j] -= m.data[i][j];
+                    }
+                }
+                return this;
+            }
+
+            scale(n) {
+                for (let i = 0; i < this.rows; i++) {
+                    for (let j = 0; j < this.cols; j++) {
+                        this.data[i][j] *= n;
+                    }
+                }
+                return this;
+            }
+
+            copy() {
+                const m = new Matrix(this.rows, this.cols);
+                for (let i = 0; i < this.rows; i++) {
+                    for (let j = 0; j < this.cols; j++) {
+                        m.data[i][j] = this.data[i][j];
+                    }
+                }
+                return m;
+            }
+
+            static fromArray(arr) {
+                const m = new Matrix(arr.length, 1);
+                for (let i = 0; i < arr.length; i++) {
+                    m.data[i][0] = arr[i];
+                }
+                return m;
+            }
+
+            toArray() {
+                const arr = [];
+                for (let i = 0; i < this.rows; i++) {
+                    for (let j = 0; j < this.cols; j++) {
+                        arr.push(this.data[i][j]);
+                    }
+                }
+                return arr;
+            }
+        }
+
+        // ==================== NEURAL NETWORK ====================
+        class NeuralNetwork {
+            constructor(inputNodes, hiddenLayers, outputNodes) {
+                this.inputNodes = inputNodes;
+                this.outputNodes = outputNodes;
+                this.hiddenLayers = hiddenLayers;
+                
+                this.weights = [];
+                this.biases = [];
+                this.activations = [];
+
+                // Build network layers
+                const layerSizes = [inputNodes, ...hiddenLayers, outputNodes];
+                for (let i = 0; i < layerSizes.length - 1; i++) {
+                    this.weights.push(new Matrix(layerSizes[i + 1], layerSizes[i]));
+                    this.biases.push(new Matrix(layerSizes[i + 1], 1));
+                }
+            }
+
+            sigmoid(x) {
+                return 1 / (1 + Math.exp(-x));
+            }
+
+            relu(x) {
+                return Math.max(0, x);
+            }
+
+            forward(input) {
+                let z = Matrix.fromArray(input);
+                this.activations = [z.copy()];
+
+                for (let i = 0; i < this.weights.length; i++) {
+                    z = Matrix.multiply(this.weights[i], z);
+                    z.add(this.biases[i]);
+
+                    // Use ReLU for hidden layers, sigmoid for output
+                    if (i < this.weights.length - 1) {
+                        z.map(x => this.relu(x));
+                    } else {
+                        z.map(x => this.sigmoid(x));
+                    }
+
+                    this.activations.push(z.copy());
+                }
+
+                return z.toArray();
+            }
+
+            backward(output, target, learningRate) {
+                const deltas = [];
+                
+                // Output layer delta
+                const outputDelta = new Matrix(this.outputNodes, 1);
+                for (let i = 0; i < this.outputNodes; i++) {
+                    const error = target[i] - output[i];
+                    outputDelta.data[i][0] = error * output[i] * (1 - output[i]);
+                }
+                deltas.push(outputDelta);
+
+                // Hidden layer deltas
+                for (let i = this.weights.length - 2; i >= 0; i--) {
+                    const delta = new Matrix(this.weights[i].rows, 1);
+                    for (let j = 0; j < this.weights[i].rows; j++) {
+                        let sum = 0;
+                        for (let k = 0; k < deltas[0].rows; k++) {
+                            sum += this.weights[i + 1].data[k][j] * deltas[0].data[k][0];
+                        }
+                        const activation = this.activations[i + 1].data[j][0];
+                        delta.data[j][0] = sum * Math.max(0.01, activation > 0 ? 1 : 0);
+                    }
+                    deltas.unshift(delta);
+                }
+
+                // Update weights and biases
+                for (let i = 0; i < this.weights.length; i++) {
+                    const weightDelta = Matrix.multiply(
+                        deltas[i],
+                        Matrix.transpose(this.activations[i])
+                    );
+                    weightDelta.scale(learningRate);
+                    this.weights[i].add(weightDelta);
+
+                    this.biases[i].add(deltas[i].scale(learningRate));
+                }
+            }
+
+            train(inputs, targets, learningRate) {
+                let totalLoss = 0;
+                for (let i = 0; i < inputs.length; i++) {
+                    const output = this.forward(inputs[i]);
+                    let loss = 0;
+                    for (let j = 0; j < this.outputNodes; j++) {
+                        const error = targets[i][j] - output[j];
+                        loss += error * error;
+                    }
+                    totalLoss += loss;
+                    this.backward(output, targets[i], learningRate);
+                }
+                return totalLoss / inputs.length;
+            }
+
+            predict(input) {
+                return this.forward(input);
+            }
+        }
+
+        // ==================== DATA GENERATION ====================
+        function generateDataset(type, numPoints, noise) {
+            const data = [];
+            const labels = [];
+            const moonsIntertwine = parseFloat(elements.moonsIntertwine.value) || 0.3;
+
+            if (type === 'quadrant4') {
+                // 4 quadrants - 4 unique clusters
+                const pointsPerCluster = numPoints / 4;
+                const clusters = [
+                    { x: -0.5, y: -0.5, label: 0 },
+                    { x: 0.5, y: -0.5, label: 1 },
+                    { x: -0.5, y: 0.5, label: 2 },
+                    { x: 0.5, y: 0.5, label: 3 }
+                ];
+
+                clusters.forEach(cluster => {
+                    for (let i = 0; i < pointsPerCluster; i++) {
+                        const angle = Math.random() * 2 * Math.PI;
+                        const radius = Math.random() * 0.25 * (1 - noise * 0.5);
+                        const x = cluster.x + Math.cos(angle) * radius;
+                        const y = cluster.y + Math.sin(angle) * radius;
+                        data.push([x, y]);
+                        labels.push(cluster.label);
+                    }
+                });
+            } else if (type === 'quadrant3') {
+                // 3+1: Top-left and bottom-right are same class (label 0)
+                // Bottom-left is label 1, Top-right is label 2
+                const pointsPerCluster = numPoints / 4;
+                const clusters = [
+                    { x: -0.5, y: 0.5, label: 0 },   // Top-left
+                    { x: -0.5, y: -0.5, label: 1 },  // Bottom-left
+                    { x: 0.5, y: 0.5, label: 2 },    // Top-right
+                    { x: 0.5, y: -0.5, label: 0 }    // Bottom-right (same as top-left)
+                ];
+
+                for (let i = 0; i < 4; i++) {
+                    const cluster = clusters[i];
+                    for (let j = 0; j < pointsPerCluster; j++) {
+                        const angle = Math.random() * 2 * Math.PI;
+                        const radius = Math.random() * 0.25 * (1 - noise * 0.5);
+                        const x = cluster.x + Math.cos(angle) * radius;
+                        const y = cluster.y + Math.sin(angle) * radius;
+                        data.push([x, y]);
+                        labels.push(cluster.label);
+                    }
+                }
+            } else if (type === 'moons') {
+                // Two moons dataset with adjustable intertwining
+                const pointsPerMoon = numPoints / 2;
+                const verticalGap = (1 - moonsIntertwine);  // Inverted: 0 = far apart, 1 = close together
+                
+                // Upper moon
+                for (let i = 0; i < pointsPerMoon; i++) {
+                    const t = (i / pointsPerMoon) * Math.PI;
+                    const x = Math.cos(t) * 0.4;
+                    const y = Math.sin(t) * 0.3 + verticalGap * 0.3;
+                    const noiseFactor = (Math.random() - 0.5) * noise * 0.2;
+                    data.push([x + noiseFactor, y + noiseFactor]);
+                    labels.push(0);
+                }
+
+                // Lower moon
+                for (let i = 0; i < numPoints - pointsPerMoon; i++) {
+                    const t = (i / (numPoints - pointsPerMoon)) * Math.PI;
+                    const x = (1 - Math.cos(t)) * 0.4 - 0.2;
+                    const y = -Math.sin(t) * 0.3 - verticalGap * 0.3;
+                    const noiseFactor = (Math.random() - 0.5) * noise * 0.2;
+                    data.push([x + noiseFactor, y + noiseFactor]);
+                    labels.push(1);
+                }
+            }
+
+            // Normalize data to [-1, 1]
+            let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+            data.forEach(point => {
+                minX = Math.min(minX, point[0]);
+                maxX = Math.max(maxX, point[0]);
+                minY = Math.min(minY, point[1]);
+                maxY = Math.max(maxY, point[1]);
+            });
+
+            const rangeX = maxX - minX || 1;
+            const rangeY = maxY - minY || 1;
+
+            data.forEach(point => {
+                point[0] = (point[0] - minX) / rangeX * 2 - 1;
+                point[1] = (point[1] - minY) / rangeY * 2 - 1;
+            });
+
+            // Convert labels to targets based on number of unique labels
+            const maxLabel = Math.max(...labels);
+            const targets = labels.map(l => {
+                if (maxLabel === 1) {
+                    // 2 classes (moons)
+                    return [l === 0 ? 1 : 0, l === 1 ? 1 : 0];
+                } else if (maxLabel === 2) {
+                    // 3 classes (quadrant3)
+                    if (l === 0) return [1, 0, 0];
+                    if (l === 1) return [0, 1, 0];
+                    return [0, 0, 1];
+                } else {
+                    // 4 classes (quadrant4)
+                    if (l === 0) return [1, 0, 0, 0];
+                    if (l === 1) return [0, 1, 0, 0];
+                    if (l === 2) return [0, 0, 1, 0];
+                    return [0, 0, 0, 1];
+                }
+            });
+
+            return { data, labels, targets };
+        }
+
+        // ==================== GLOBAL STATE ====================
+        let state = {
+            data: [],
+            labels: [],
+            targets: [],
+            network: null,
+            isTraining: false,
+            isPaused: false,
+            losses: [],
+            epoch: 0,
+            startTime: 0,
+            hiddenLayers: [],
+            trainStartTime: 0
+        };
+
+        // ==================== DOM ELEMENTS ====================
+        const elements = {
+            dataset: document.getElementById('dataset'),
+            numPoints: document.getElementById('numPoints'),
+            numPointsValue: document.getElementById('numPointsValue'),
+            noise: document.getElementById('noise'),
+            noiseValue: document.getElementById('noiseValue'),
+            moonsIntertwine: document.getElementById('moonsIntertwine'),
+            moonsIntertwineValue: document.getElementById('moonsIntertwineValue'),
+            moonsIntertwineGroup: document.getElementById('moonsIntertwineGroup'),
+            learningRate: document.getElementById('learningRate'),
+            learningRateValue: document.getElementById('learningRateValue'),
+            epochs: document.getElementById('epochs'),
+            epochsValue: document.getElementById('epochsValue'),
+            dataCanvas: document.getElementById('dataCanvas'),
+            networkCanvas: document.getElementById('networkCanvas'),
+            lossCanvas: document.getElementById('lossCanvas'),
+            currentLoss: document.getElementById('currentLoss'),
+            minLoss: document.getElementById('minLoss'),
+            epochCount: document.getElementById('epochCount'),
+            trainingTime: document.getElementById('trainingTime'),
+            trainingStatus: document.getElementById('trainingStatus'),
+            startStopBtn: document.getElementById('startStopBtn'),
+            pauseResumeBtn: document.getElementById('pauseResumeBtn'),
+            newLayerSize: document.getElementById('newLayerSize'),
+            layersContainer: document.getElementById('layersContainer')
+        };
+
+        // ==================== UI INTERACTIONS ====================
+        elements.numPoints.addEventListener('input', (e) => {
+            elements.numPointsValue.textContent = e.target.value;
+            generateNewData();
+        });
+
+        elements.noise.addEventListener('input', (e) => {
+            elements.noiseValue.textContent = e.target.value;
+            generateNewData();
+        });
+
+        elements.moonsIntertwine.addEventListener('input', (e) => {
+            elements.moonsIntertwineValue.textContent = e.target.value;
+            generateNewData();
+        });
+
+        elements.learningRate.addEventListener('input', (e) => {
+            elements.learningRateValue.textContent = e.target.value;
+        });
+
+        elements.epochs.addEventListener('input', (e) => {
+            elements.epochsValue.textContent = e.target.value;
+        });
+
+        elements.dataset.addEventListener('change', () => {
+            // Show/hide moons intertwine control based on dataset selection
+            if (elements.dataset.value === 'moons') {
+                elements.moonsIntertwineGroup.style.display = 'block';
+            } else {
+                elements.moonsIntertwineGroup.style.display = 'none';
+            }
+            generateNewData();
+        });
+
+        // ==================== NETWORK FUNCTIONS ====================
+        function generateNewData() {
+            if (state.isTraining) toggleTraining();
+            
+            const dataset = elements.dataset.value;
+            const numPoints = parseInt(elements.numPoints.value);
+            const noise = parseFloat(elements.noise.value);
+
+            const result = generateDataset(dataset, numPoints, noise);
+            state.data = result.data;
+            state.labels = result.labels;
+            state.targets = result.targets;
+
+            resetNetwork();
+            drawData();
+        }
+
+        function initializeNetwork() {
+            const hiddenLayers = state.hiddenLayers.length > 0 ? state.hiddenLayers : [];
+            // Dynamically determine output nodes based on dataset
+            const outputNodes = state.targets && state.targets.length > 0 ? state.targets[0].length : 2;
+            state.network = new NeuralNetwork(2, hiddenLayers, outputNodes);
+            state.losses = [];
+            state.epoch = 0;
+        }
+
+        function addHiddenLayer() {
+            const size = parseInt(elements.newLayerSize.value) || 10;
+            if (size < 1 || size > 100) {
+                alert('Layer size must be between 1 and 100');
+                return;
+            }
+
+            if (state.isTraining) toggleTraining();
+
+            state.hiddenLayers.push(size);
+            updateLayerDisplay();
+            resetNetwork();
+        }
+
+        function removeHiddenLayer(index) {
+            if (state.isTraining) toggleTraining();
+            
+            state.hiddenLayers.splice(index, 1);
+            updateLayerDisplay();
+            resetNetwork();
+        }
+
+        function updateLayerDisplay() {
+            let html = `<div class="layer-item">
+                <div class="layer-info">Input Layer <span class="layer-neurons">2</span></div>
+            </div>`;
+
+            state.hiddenLayers.forEach((size, index) => {
+                html += `<div class="layer-item">
+                    <div class="layer-info">Hidden Layer ${index + 1} <span class="layer-neurons">${size}</span></div>
+                    <button class="remove-btn" onclick="removeHiddenLayer(${index})">Remove</button>
+                </div>`;
+            });
+
+            const outputNeurons = state.targets && state.targets.length > 0 ? state.targets[0].length : 2;
+            html += `<div class="layer-item">
+                <div class="layer-info">Output Layer <span class="layer-neurons">${outputNeurons}</span></div>
+            </div>`;
+
+            elements.layersContainer.innerHTML = html;
+        }
+
+        function resetNetwork() {
+            state.isTraining = false;
+            initializeNetwork();
+            state.losses = [];
+            state.epoch = 0;
+            elements.currentLoss.textContent = '-';
+            elements.minLoss.textContent = '-';
+            elements.epochCount.textContent = '0';
+            elements.trainingTime.textContent = '0s';
+            updateTrainingStatus();
+            drawNetwork();
+            drawLoss();
+        }
+
+        function toggleTraining() {
+            state.isTraining = !state.isTraining;
+            if (state.isTraining) {
+                state.trainStartTime = Date.now();
+                state.isPaused = false;
+                train();
+            }
+            updateTrainingStatus();
+        }
+
+        function togglePause() {
+            state.isPaused = !state.isPaused;
+            if (!state.isPaused && state.isTraining) {
+                train();
+            }
+            updateTrainingStatus();
+        }
+
+        function updateTrainingStatus() {
+            if (state.isTraining) {
+                if (state.isPaused) {
+                    elements.trainingStatus.textContent = '⏸️ Paused';
+                    elements.trainingStatus.classList.add('active');
+                    elements.startStopBtn.textContent = 'Resume Training';
+                    elements.pauseResumeBtn.textContent = 'Resume';
+                } else {
+                    elements.trainingStatus.textContent = '🔴 Training...';
+                    elements.trainingStatus.classList.add('active');
+                    elements.startStopBtn.textContent = 'Stop Training';
+                    elements.pauseResumeBtn.textContent = 'Pause';
+                }
+                elements.pauseResumeBtn.style.display = 'block';
+            } else {
+                elements.trainingStatus.textContent = '⚫ Idle';
+                elements.trainingStatus.classList.remove('active');
+                elements.startStopBtn.textContent = 'Start Training';
+                elements.pauseResumeBtn.style.display = 'none';
+            }
+        }
+
+        function train() {
+            if (!state.isTraining || state.isPaused) return;
+
+            const epochs = parseInt(elements.epochs.value);
+            const learningRate = parseFloat(elements.learningRate.value);
+
+            for (let i = 0; i < epochs; i++) {
+                const loss = state.network.train(state.data, state.targets, learningRate);
+                state.losses.push(loss);
+                state.epoch++;
+            }
+
+            // Update metrics
+            const currentLoss = state.losses[state.losses.length - 1];
+            const minLoss = Math.min(...state.losses);
+            const elapsedSeconds = Math.floor((Date.now() - state.trainStartTime) / 1000);
+
+            elements.currentLoss.textContent = currentLoss.toFixed(4);
+            elements.minLoss.textContent = minLoss.toFixed(4);
+            elements.epochCount.textContent = state.epoch;
+            elements.trainingTime.textContent = elapsedSeconds + 's';
+
+            drawData();
+            drawNetwork();
+            drawLoss();
+
+            requestAnimationFrame(train);
+        }
+
+        // ==================== DRAWING FUNCTIONS ====================
+        function drawData() {
+            const canvas = elements.dataCanvas;
+            const ctx = canvas.getContext('2d');
+            const padding = 40;
+            const width = canvas.width - 2 * padding;
+            const height = canvas.height - 2 * padding;
+
+            // Clear canvas completely
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.5)';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Draw decision boundary gradient
+            if (state.network) {
+                const pixelSize = 5;
+                for (let px = padding; px < padding + width; px += pixelSize) {
+                    for (let py = padding; py < padding + height; py += pixelSize) {
+                        const x = (px - padding) / width * 2 - 1;
+                        const y = (1 - (py - padding) / height) * 2 - 1;
+                        const prediction = state.network.predict([x, y]);
+                        
+                        // For 4 outputs, map to RGBA
+                        let r, g, b;
+                        if (prediction.length === 4) {
+                            r = Math.round(prediction[0] * 255);
+                            g = Math.round(prediction[2] * 255);
+                            b = Math.round(Math.max(prediction[1], prediction[3]) * 255);
+                        } else {
+                            r = Math.round(prediction[1] * 200);
+                            g = 80;
+                            b = Math.round(prediction[0] * 200);
+                        }
+                        
+                        ctx.fillStyle = `rgb(${r}, ${g}, ${b})`;
+                        ctx.fillRect(px, py, pixelSize, pixelSize);
+                    }
+                }
+            }
+
+            // Draw grid
+            ctx.strokeStyle = 'rgba(0, 212, 255, 0.1)';
+            ctx.lineWidth = 1;
+            for (let i = -1; i <= 1; i += 0.5) {
+                const x = padding + ((i + 1) / 2) * width;
+                ctx.beginPath();
+                ctx.moveTo(x, padding);
+                ctx.lineTo(x, padding + height);
+                ctx.stroke();
+
+                const y = padding + ((1 - (i + 1) / 2) * height);
+                ctx.beginPath();
+                ctx.moveTo(padding, y);
+                ctx.lineTo(padding + width, y);
+                ctx.stroke();
+            }
+
+            // Draw points
+            state.data.forEach((point, idx) => {
+                const x = padding + ((point[0] + 1) / 2) * width;
+                const y = padding + ((1 - (point[1] + 1) / 2) * height);
+
+                // Get network prediction for coloring
+                let prediction = [0.5, 0.5];
+                if (state.network) {
+                    prediction = state.network.predict(point);
+                }
+
+                // Use true label to determine base color for consistency
+                const label = state.labels[idx];
+                let fillColor;
+                if (label === 0) {
+                    fillColor = 'rgb(255, 100, 100)'; // Red for label 0
+                } else if (label === 1) {
+                    fillColor = 'rgb(100, 200, 255)'; // Blue for label 1
+                } else if (label === 2) {
+                    fillColor = 'rgb(100, 255, 150)'; // Green for label 2
+                } else {
+                    fillColor = 'rgb(255, 200, 100)'; // Orange for label 3
+                }
+
+                ctx.fillStyle = fillColor;
+                ctx.beginPath();
+                ctx.arc(x, y, 4, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Draw border based on prediction accuracy
+                let isCorrect = false;
+                if (state.network && state.targets && state.targets.length > 0) {
+                    const outputCount = state.targets[0].length;
+                    if (outputCount === 2) {
+                        isCorrect = (label === 0 && prediction[0] > prediction[1]) || 
+                                   (label === 1 && prediction[1] > prediction[0]);
+                    } else if (outputCount === 3) {
+                        const predictedLabel = prediction.indexOf(Math.max(...prediction));
+                        isCorrect = predictedLabel === label;
+                    } else if (outputCount === 4) {
+                        const predictedLabel = prediction.indexOf(Math.max(...prediction));
+                        isCorrect = predictedLabel === label;
+                    }
+                }
+                
+                ctx.strokeStyle = isCorrect ? '#ffffff' : '#444444';
+                ctx.lineWidth = 1.5;
+                ctx.beginPath();
+                ctx.arc(x, y, 4, 0, Math.PI * 2);
+                ctx.stroke();
+            });
+
+            // Draw axes
+            ctx.strokeStyle = '#00d4ff';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(padding, padding + height);
+            ctx.lineTo(padding + width, padding + height);
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.moveTo(padding, padding);
+            ctx.lineTo(padding, padding + height);
+            ctx.stroke();
+
+            // Labels
+            ctx.fillStyle = '#00d4ff';
+            ctx.font = '12px Arial';
+            ctx.textAlign = 'center';
+            ctx.fillText('1', padding + width, padding + height + 20);
+            ctx.fillText('-1', padding - 20, padding + height);
+            ctx.textAlign = 'right';
+            ctx.fillText('1', padding - 10, padding);
+            ctx.fillText('-1', padding - 10, padding + height + 5);
+
+            // Draw loss and epoch below graph
+            ctx.fillStyle = '#00d4ff';
+            ctx.font = 'bold 14px Arial';
+            ctx.textAlign = 'left';
+            const currentLoss = state.losses.length > 0 ? state.losses[state.losses.length - 1].toFixed(4) : '-';
+            ctx.fillText(`Loss: ${currentLoss} | Epoch: ${state.epoch}`, padding + 10, canvas.height - 10);
+        }
+
+        function drawNetwork() {
+            const canvas = elements.networkCanvas;
+            const ctx = canvas.getContext('2d');
+            
+            // Clear canvas completely
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.5)';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            if (!state.network || !state.network.weights) return;
+
+            const layerSizes = [2, ...state.hiddenLayers, state.network.outputNodes];
+            const layerCount = layerSizes.length;
+            const horizontalSpacing = canvas.width / (layerCount + 1);
+            const positions = [];
+
+            // Calculate neuron positions
+            for (let i = 0; i < layerCount; i++) {
+                const size = layerSizes[i];
+                const verticalSpacing = canvas.height / (size + 1);
+                positions[i] = [];
+                for (let j = 0; j < size; j++) {
+                    positions[i][j] = {
+                        x: horizontalSpacing * (i + 1),
+                        y: verticalSpacing * (j + 1)
+                    };
+                }
+            }
+
+            // Draw connections with gradient based on weight strength
+            for (let i = 0; i < state.network.weights.length; i++) {
+                const weights = state.network.weights[i];
+                for (let j = 0; j < weights.rows; j++) {
+                    for (let k = 0; k < weights.cols; k++) {
+                        const weight = Math.tanh(weights.data[j][k]);
+                        const strength = Math.abs(weight);
+                        const color = weight > 0 ? `rgba(0, 255, 100, ${strength * 0.6})` : `rgba(255, 100, 100, ${strength * 0.6})`;
+
+                        ctx.strokeStyle = color;
+                        ctx.lineWidth = strength * 3 + 0.5;
+                        ctx.beginPath();
+                        ctx.moveTo(positions[i][k].x, positions[i][k].y);
+                        ctx.lineTo(positions[i + 1][j].x, positions[i + 1][j].y);
+                        ctx.stroke();
+                    }
+                }
+            }
+
+            // Draw neurons
+            for (let i = 0; i < layerCount; i++) {
+                for (let j = 0; j < layerSizes[i]; j++) {
+                    const pos = positions[i][j];
+                    
+                    ctx.fillStyle = '#00d4ff';
+                    ctx.beginPath();
+                    ctx.arc(pos.x, pos.y, 8, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    ctx.fillStyle = '#1e1e32';
+                    ctx.beginPath();
+                    ctx.arc(pos.x, pos.y, 6, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            }
+
+            // Draw layer labels
+            ctx.fillStyle = '#00d4ff';
+            ctx.font = 'bold 12px Arial';
+            ctx.textAlign = 'center';
+            for (let i = 0; i < layerCount; i++) {
+                let label = i === 0 ? 'Input' : i === layerCount - 1 ? 'Output' : `Hidden ${i}`;
+                ctx.fillText(label, horizontalSpacing * (i + 1), 20);
+            }
+        }
+
+        function drawLoss() {
+            const canvas = elements.lossCanvas;
+            const ctx = canvas.getContext('2d');
+            const padding = 50;
+            const width = canvas.width - 2 * padding;
+            const height = canvas.height - 2 * padding;
+
+            // Clear canvas completely
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.5)';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            if (state.losses.length < 2) {
+                ctx.fillStyle = '#888';
+                ctx.font = '14px Arial';
+                ctx.textAlign = 'center';
+                ctx.fillText('Start training to see loss curve', canvas.width / 2, canvas.height / 2);
+                return;
+            }
+
+            // Find min and max loss
+            const minLoss = Math.min(...state.losses);
+            const maxLoss = Math.max(...state.losses);
+            const lossDiff = maxLoss - minLoss || 1;
+
+            // Draw grid
+            ctx.strokeStyle = 'rgba(0, 212, 255, 0.1)';
+            ctx.lineWidth = 1;
+            for (let i = 0; i <= 5; i++) {
+                const y = padding + (height / 5) * i;
+                ctx.beginPath();
+                ctx.moveTo(padding, y);
+                ctx.lineTo(padding + width, y);
+                ctx.stroke();
+            }
+
+            // Draw loss curve
+            ctx.strokeStyle = '#00d4ff';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+
+            for (let i = 0; i < state.losses.length; i++) {
+                const x = padding + (i / Math.max(state.losses.length - 1, 1)) * width;
+                const y = padding + height - ((state.losses[i] - minLoss) / lossDiff) * height;
+
+                if (i === 0) {
+                    ctx.moveTo(x, y);
+                } else {
+                    ctx.lineTo(x, y);
+                }
+            }
+            ctx.stroke();
+
+            // Draw axes
+            ctx.strokeStyle = '#00d4ff';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(padding, padding + height);
+            ctx.lineTo(padding + width, padding + height);
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.moveTo(padding, padding);
+            ctx.lineTo(padding, padding + height);
+            ctx.stroke();
+
+            // Labels
+            ctx.fillStyle = '#00d4ff';
+            ctx.font = '12px Arial';
+            ctx.textAlign = 'center';
+            ctx.fillText('Epoch', padding + width / 2, canvas.height - 10);
+            ctx.save();
+            ctx.translate(15, padding + height / 2);
+            ctx.rotate(-Math.PI / 2);
+            ctx.fillText('Loss', 0, 0);
+            ctx.restore();
+
+            // Y-axis values
+            ctx.textAlign = 'right';
+            for (let i = 0; i <= 5; i++) {
+                const loss = minLoss + (lossDiff * i) / 5;
+                const y = padding + height - (height / 5) * i;
+                ctx.fillText(loss.toFixed(3), padding - 10, y + 4);
+            }
+        }
+
+        // ==================== INITIALIZATION ====================
+        function init() {
+            updateLayerDisplay();
+            generateNewData();
+        }
+
+        init();
+    </script>
+</body>
+</html>
